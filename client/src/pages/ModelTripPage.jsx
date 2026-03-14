@@ -1,13 +1,10 @@
-// client/src/pages/ModelTripPage.jsx  — NEW FILE
-// Route: /plan
-// This page uses the FastAPI RAG model to plan a full trip
-
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
   Plane, Train, BedDouble, Sparkles, MapPin, Calendar,
   IndianRupee, ArrowRight, Loader2, AlertCircle, Clock, Star, RefreshCw,
+  Send, User, Check, ChevronRight
 } from 'lucide-react';
 import { setCurrentTrip } from '../store/tripSlice';
 import { addToast } from '../store/uiSlice';
@@ -20,8 +17,12 @@ function Skeleton() {
 export default function ModelTripPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const scrollRef = useRef(null);
 
-  const [step, setStep] = useState(1); // 1=form, 2=preview, 3=generating
+  const [step, setStep] = useState(1); // 1=chat, 2=preview, 3=generating
+  const [chatStep, setChatStep] = useState(0); // 0=welcome, 1=dest, 2=source, 3=dates, 4=budget, 5=cats, 6=pref, 7=done
+  const [messages, setMessages] = useState([]);
+  const [isTyping, setIsTyping] = useState(false);
 
   const [form, setForm] = useState({
     source: '',
@@ -45,26 +46,70 @@ export default function ModelTripPage() {
   const [pinned,     setPinned]       = useState({ activities: [], hotels: [], flights: [], trains: [] });
   const [loading,    setLoading]      = useState(false);
   const [error,      setError]        = useState('');
-  const [formErr,    setFormErr]      = useState('');
+  const [inputValue, setInputValue]   = useState('');
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    if (type === 'checkbox' && name.startsWith('cat_')) {
-      const cat = name.replace('cat_', '');
-      setForm(p => ({ ...p, categories: { ...p.categories, [cat]: checked } }));
-    } else {
-      setForm(p => ({ ...p, [name]: value }));
+  // Auto-scroll chat
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-    setFormErr('');
+  }, [messages, isTyping]);
+
+  // Chat Sequence Logic
+  useEffect(() => {
+    if (step !== 1) return;
+    
+    const botSay = (text, delay = 600) => {
+      setIsTyping(true);
+      setTimeout(() => {
+        setMessages(prev => [...prev, { role: 'bot', content: text }]);
+        setIsTyping(false);
+      }, delay);
+    };
+
+    if (chatStep === 0) {
+      botSay("👋 Hi! I'm your TrippyGo AI Assistant. I'll help you plan the perfect trip using our real-world dataset. Where would you like to go?");
+      setChatStep(1);
+    }
+  }, [chatStep, step]);
+
+  const handleUserAnswer = (val, displayVal = null) => {
+    const display = displayVal || val;
+    setMessages(prev => [...prev, { role: 'user', content: display }]);
+    
+    // Process answer
+    setTimeout(() => {
+      if (chatStep === 1) {
+        setForm(p => ({ ...p, destination: val }));
+        setMessages(prev => [...prev, { role: 'bot', content: `🏙️ ${val} is an amazing choice! And where will you be starting your journey from? (e.g. Mumbai, or type 'None' to skip)` }]);
+        setChatStep(2);
+      } else if (chatStep === 2) {
+        setForm(p => ({ ...p, source: val.toLowerCase() === 'none' ? '' : val }));
+        setMessages(prev => [...prev, { role: 'bot', content: `📅 Great. When are you planning to visit?` }]);
+        setChatStep(3);
+      } else if (chatStep === 3) {
+        // value is already updated in form via date inputs
+        setMessages(prev => [...prev, { role: 'bot', content: `💰 Got it. What's your preferred budget level for this trip?` }]);
+        setChatStep(4);
+      } else if (chatStep === 4) {
+        setForm(p => ({ ...p, budget: val }));
+        setMessages(prev => [...prev, { role: 'bot', content: `🛒 What should I include in your search? Toggle the data types you want.` }]);
+        setChatStep(5);
+      } else if (chatStep === 5) {
+        setMessages(prev => [...prev, { role: 'bot', content: `✨ Finally, tell me any specific preferences or interests (e.g. "I love street food", "No hiking")` }]);
+        setChatStep(6);
+      } else if (chatStep === 6) {
+        setForm(p => ({ ...p, preferences: val }));
+        setMessages(prev => [...prev, { role: 'bot', content: `🚀 Perfect! I'm now searching for the best matches in our dataset for you...` }]);
+        setChatStep(7);
+        setTimeout(() => handleNext(), 1500);
+      }
+    }, 500);
+    
+    setInputValue('');
   };
 
   const handleNext = async () => {
-    if (!form.destination.trim()) { setFormErr('Please enter a destination city.'); return; }
-    
-    const start = new Date(form.startDate);
-    const end = new Date(form.endDate);
-    if (end < start) { setFormErr('End date cannot be before start date.'); return; }
-    
     setStep(2);
     await loadPreview();
   };
@@ -144,7 +189,7 @@ export default function ModelTripPage() {
         days:        calculateDays(),
         budget:      form.budget,
         preferences: form.preferences,
-        pinned:      pinned, // Send pinned items to backend
+        pinned:      pinned,
       });
       dispatch(setCurrentTrip(res.data));
       dispatch(addToast({ type: 'success', message: `✈️ Trip to ${form.destination} created!` }));
@@ -161,96 +206,97 @@ export default function ModelTripPage() {
     s >= 60 ? 'bg-yellow-400 text-slate-800' :
     s >= 40 ? 'bg-orange-500 text-white' : 'bg-slate-400 text-white';
 
-  // ── STEP 1: Form ──────────────────────────────────────────
+  // ── STEP 1: Conversational Chat ───────────────────────────
   if (step === 1) return (
-    <div className="max-w-xl mx-auto py-8">
-      <div className="mb-8 p-4">
-        <div className="flex items-center gap-2 mb-1">
-          <Sparkles size={22} className="text-blue-500" />
-          <h1 className="text-2xl font-bold text-slate-900">AI Trip Planner</h1>
-        </div>
-        <p className="text-slate-400 text-sm">
-          Our RAG model searches real flights, hotels, trains and activities from your dataset to build your itinerary.
-        </p>
+    <div className="max-w-2xl mx-auto py-8 flex flex-col h-[80vh]">
+      <div className="mb-4 flex items-center gap-2 px-4 shrink-0">
+        <Sparkles size={22} className="text-blue-500" />
+        <h1 className="text-xl font-bold text-slate-900">AI Travel Assistant</h1>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-3xl p-7 shadow-sm space-y-5">
-
-        <div>
-          <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Departure City (optional)</label>
-          <div className="relative">
-            <MapPin size={15} className="absolute left-3.5 top-3 text-slate-400" />
-            <input name="source" value={form.source} onChange={handleChange} placeholder="e.g. Mumbai"
-              className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 outline-none" />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Destination <span className="text-red-400">*</span></label>
-          <div className="relative">
-            <MapPin size={15} className="absolute left-3.5 top-3 text-blue-500" />
-            <input name="destination" value={form.destination} onChange={handleChange} placeholder="e.g. Paris"
-              className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 outline-none" />
-          </div>
-          {formErr && <p className="text-red-500 text-xs mt-1">{formErr}</p>}
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Start Date</label>
-            <div className="relative">
-              <Calendar size={15} className="absolute left-3.5 top-3 text-slate-400" />
-              <input name="startDate" type="date" value={form.startDate} onChange={handleChange}
-                className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 outline-none" />
+      <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col">
+        {/* Message Area */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-4 scroll-smooth">
+          {messages.map((m, i) => (
+            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
+              <div className={`flex gap-3 max-w-[85%] ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${m.role === 'user' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-blue-500'}`}>
+                  {m.role === 'user' ? <User size={16} /> : <Sparkles size={16} />}
+                </div>
+                <div className={`rounded-2xl p-4 text-sm leading-relaxed ${m.role === 'user' ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-slate-50 text-slate-800 rounded-tl-none border border-slate-100'}`}>
+                  {m.content}
+                </div>
+              </div>
             </div>
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">End Date</label>
-            <div className="relative">
-              <Calendar size={15} className="absolute left-3.5 top-3 text-slate-400" />
-              <input name="endDate" type="date" value={form.endDate} onChange={handleChange}
-                className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 outline-none" />
+          ))}
+          {isTyping && (
+            <div className="flex justify-start">
+              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex gap-1.5">
+                <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce" />
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Budget</label>
-            <div className="relative">
-              <IndianRupee size={15} className="absolute left-3.5 top-3 text-slate-400" />
-              <select name="budget" value={form.budget} onChange={handleChange}
-                className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-blue-400 outline-none appearance-none">
-                <option value="budget">Budget</option>
-                <option value="moderate">Moderate</option>
-                <option value="luxury">Luxury</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Include Data</label>
-            <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 h-[43.5px]">
-               {Object.keys(form.categories).map(cat => (
-                 <label key={cat} title={cat} className={`flex-1 flex items-center justify-center rounded-lg cursor-pointer transition-all ${form.categories[cat] ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400'}`}>
-                   <input type="checkbox" name={`cat_${cat}`} checked={form.categories[cat]} onChange={handleChange} className="hidden" />
-                   <span className="text-[9px] font-black uppercase tracking-tighter">{cat.slice(0,3)}</span>
-                 </label>
-               ))}
-            </div>
+        {/* Morphing Input Area */}
+        <div className="p-4 bg-slate-50/50 border-t border-slate-100">
+          <div className="max-w-xl mx-auto">
+            {chatStep === 1 || chatStep === 2 || chatStep === 6 ? (
+              <form className="relative" onSubmit={(e) => { e.preventDefault(); handleUserAnswer(inputValue); }}>
+                <input autoFocus value={inputValue} onChange={(e) => setInputValue(e.target.value)}
+                  placeholder={chatStep === 1 ? "Where do you want to go?" : chatStep === 2 ? "Leaving from city..." : "Tell me more..."}
+                  className="w-full pl-5 pr-12 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm shadow-sm focus:border-blue-400 focus:ring-4 focus:ring-blue-50 outline-none transition-all" />
+                <button type="submit" disabled={!inputValue.trim()} className="absolute right-2 top-2 p-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-30 transition-all active:scale-95">
+                  <Send size={18} />
+                </button>
+              </form>
+            ) : chatStep === 3 ? (
+              <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-300">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+                    <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Start Date</label>
+                    <input type="date" value={form.startDate} onChange={(e) => setForm(p=>({...p, startDate: e.target.value}))} className="w-full text-sm outline-none cursor-pointer" />
+                  </div>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+                    <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">End Date</label>
+                    <input type="date" value={form.endDate} onChange={(e) => setForm(p=>({...p, endDate: e.target.value}))} className="w-full text-sm outline-none cursor-pointer" />
+                  </div>
+                </div>
+                <button onClick={() => handleUserAnswer(`${form.startDate} to ${form.endDate}`)} className="w-full py-3 bg-blue-600 text-white rounded-2xl font-bold text-sm hover:bg-blue-700 transition-all">Confirm Dates</button>
+              </div>
+            ) : chatStep === 4 ? (
+              <div className="grid grid-cols-3 gap-2 animate-in slide-in-from-right-4 duration-300">
+                {['budget', 'moderate', 'luxury'].map(b => (
+                  <button key={b} onClick={() => handleUserAnswer(b)} className="py-3.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50 transition-all capitalize">
+                    {b}
+                  </button>
+                ))}
+              </div>
+            ) : chatStep === 5 ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm animate-in zoom-in-95 duration-300">
+                 <div className="grid grid-cols-2 gap-4 mb-4">
+                   {Object.keys(form.categories).map(cat => (
+                     <label key={cat} className="flex items-center gap-3 cursor-pointer group">
+                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${form.categories[cat] ? 'bg-blue-100 text-blue-600' : 'bg-slate-50 text-slate-400'}`}>
+                         {cat === 'activities' ? <Sparkles size={18}/> : cat === 'hotels' ? <BedDouble size={18}/> : cat === 'flights' ? <Plane size={18}/> : <Train size={18}/>}
+                       </div>
+                       <div className="flex-1">
+                         <p className="text-xs font-bold text-slate-800 capitalize">{cat}</p>
+                         <input type="checkbox" checked={form.categories[cat]} onChange={() => setForm(p=>({...p, categories:{...p.categories, [cat]: !p.categories[cat]}}))} className="hidden" />
+                       </div>
+                       <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${form.categories[cat] ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200'}`}>
+                         {form.categories[cat] && <Check size={12} />}
+                       </div>
+                     </label>
+                   ))}
+                 </div>
+                 <button onClick={() => handleUserAnswer("Categories selected")} className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-sm">Continue</button>
+              </div>
+            ) : null}
           </div>
         </div>
-
-        <div>
-          <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Preferences (optional)</label>
-          <textarea name="preferences" value={form.preferences} onChange={handleChange} rows={3}
-            placeholder="e.g. I love sightseeing and local street food. Prefer mornings for activities."
-            className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 outline-none resize-none" />
-        </div>
-
-        <button onClick={handleNext}
-          className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3.5 rounded-2xl transition-all shadow-md shadow-blue-100 active:scale-[0.98]">
-          Preview AI Recommendations <ArrowRight size={16} />
-        </button>
       </div>
     </div>
   );
