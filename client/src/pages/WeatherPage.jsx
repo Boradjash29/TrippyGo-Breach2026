@@ -36,21 +36,21 @@ const WeatherPage = () => {
 
   if (isLoading) return (
     <div className="h-full flex flex-col items-center justify-center p-20">
-      <Loader2 className="animate-spin text-blue-600 mb-4" size={32} />
-      <p className="text-slate-500 font-bold animate-pulse uppercase tracking-[0.2em] text-xs">Syncing with satellites...</p>
+      <Loader2 className="animate-spin text-primary mb-4" size={32} />
+      <p className="text-neutral-500 font-bold animate-pulse uppercase tracking-[0.2em] text-xs">Syncing with satellites...</p>
     </div>
   );
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="mb-10 text-center">
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Weather Forecast</h1>
-        <p className="text-slate-500 mt-1 font-medium">Real-time conditions for your upcoming destinations</p>
+        <h1 className="text-4xl font-extrabold text-primary tracking-tight">Weather Forecast</h1>
+        <p className="text-neutral-500 mt-1 font-medium">Real-time conditions for your upcoming destinations</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
         {/* MAIN CARD */}
-        <div className="lg:col-span-2 bg-gradient-to-br from-blue-600 to-blue-800 rounded-[32px] p-10 text-white relative overflow-hidden shadow-2xl shadow-blue-200">
+        <div className="lg:col-span-2 bg-gradient-to-br from-primary to-neutral-600 rounded-[32px] p-10 text-white relative overflow-hidden shadow-2xl shadow-surface/30">
            <div className="absolute top-0 right-0 p-10 opacity-10">
               <Sun size={200} />
            </div>
@@ -84,7 +84,7 @@ const WeatherPage = () => {
         </div>
 
         {/* SIDE TIPS */}
-        <div className="bg-white border border-slate-200 rounded-[32px] p-8 shadow-sm">
+        <div className="bg-background border border-divider rounded-[32px] p-8 shadow-subtle">
            <div className="flex items-center gap-3 mb-6">
              <div className="bg-blue-50 p-2 rounded-xl text-blue-600">
                 <Sparkles size={20} />
@@ -99,10 +99,10 @@ const WeatherPage = () => {
                 { title: 'Photo Tip', text: 'Soft diffused light today is great for monument photography.' }
               ].map((tip, i) => (
                 <div key={i} className="flex gap-4">
-                   <div className="w-1.5 h-auto bg-slate-100 rounded-full" />
+                   <div className="w-1.5 h-auto bg-surface rounded-full" />
                    <div>
-                     <h4 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-1">{tip.title}</h4>
-                     <p className="text-sm text-slate-600 font-medium leading-relaxed">{tip.text}</p>
+                     <h4 className="text-xs font-black uppercase text-secondary tracking-widest mb-1">{tip.title}</h4>
+                     <p className="text-sm text-neutral-600 font-medium leading-relaxed">{tip.text}</p>
                    </div>
                 </div>
               ))}
@@ -111,16 +111,16 @@ const WeatherPage = () => {
       </div>
 
       {/* FORECAST */}
-      <div className="bg-white border border-slate-200 rounded-[32px] p-8 shadow-sm">
-        <h3 className="text-lg font-bold text-slate-800 mb-8 px-2">5-Day Forecast</h3>
+      <div className="bg-background border border-divider rounded-[32px] p-8 shadow-subtle">
+        <h3 className="text-lg font-bold text-primary mb-8 px-2">5-Day Forecast</h3>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {weatherData.forecast.map((f, i) => (
-            <div key={i} className="flex flex-col items-center p-6 rounded-[24px] hover:bg-slate-50 transition-all cursor-pointer group border border-transparent hover:border-slate-100">
-               <span className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 group-hover:text-slate-600 transition-colors">{f.day}</span>
-               <div className="mb-4 text-blue-600 group-hover:scale-110 transition-transform duration-300">
+            <div key={i} className="flex flex-col items-center p-6 rounded-[24px] hover:bg-surface/20 transition-all cursor-pointer group border border-transparent hover:border-divider/50">
+               <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest mb-4 group-hover:text-primary transition-colors">{f.day}</span>
+               <div className="mb-4 text-accent group-hover:scale-110 transition-transform duration-300">
                   {f.condition === 'Sun' ? <Sun size={32} /> : f.condition === 'Rain' ? <CloudRain size={32} /> : <Cloud size={32} />}
                </div>
-               <span className="text-xl font-black text-slate-800">{f.temp}°</span>
+               <span className="text-xl font-black text-primary">{f.temp}°</span>
             </div>
           ))}
         </div>

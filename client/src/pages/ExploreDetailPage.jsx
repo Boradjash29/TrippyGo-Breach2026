@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
-  ChevronLeft, Star, MapPin, Search, 
+  ChevronLeft, Star, MapPin, 
   Sparkles, Plus, Image as ImageIcon, Loader2 
 } from 'lucide-react';
 import API from '../services/api';
@@ -26,7 +26,7 @@ const ExploreDetailPage = () => {
     fetchDetail();
   }, [destination]);
 
-  if (isLoading) return <div className="h-full flex items-center justify-center"><Loader2 className="animate-spin text-blue-600" /></div>;
+  if (isLoading) return <div className="h-full flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
     <div className="max-w-6xl mx-auto py-4">
@@ -34,7 +34,7 @@ const ExploreDetailPage = () => {
         onClick={() => navigate('/explore')}
         className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors mb-8 group"
       >
-        <div className="bg-slate-100 p-1.5 rounded-lg group-hover:bg-blue-600 group-hover:text-white transition-all">
+        <div className="bg-surface p-1.5 rounded-lg group-hover:bg-primary group-hover:text-white transition-all">
           <ChevronLeft size={16} />
         </div>
         <span className="text-sm font-bold uppercase tracking-widest">Back to Explore</span>
@@ -57,8 +57,8 @@ const ExploreDetailPage = () => {
                  <span className="text-xl font-black">4.9 / 5</span>
                </div>
                <div className="bg-white/20 backdrop-blur-md rounded-xl px-4 py-2 flex items-center gap-2">
-                  <Sparkles size={18} className="text-blue-300" />
-                  <span className="text-sm font-bold uppercase tracking-widest">Trending #1</span>
+                  <Sparkles size={18} className="text-secondary" />
+                  <span className="text-sm font-bold uppercase tracking-widest text-white">Trending #1</span>
                </div>
             </div>
          </div>
@@ -100,14 +100,14 @@ const ExploreDetailPage = () => {
         </div>
 
         <div className="space-y-8">
-           <div className="bg-blue-600 rounded-[32px] p-8 text-white shadow-2xl shadow-blue-200">
+           <div className="bg-primary rounded-[32px] p-8 text-white shadow-2xl shadow-primary/20">
               <h3 className="text-2xl font-bold mb-4">Ready for {destination}?</h3>
               <p className="text-blue-100 text-sm font-medium leading-relaxed mb-8">
                 Let our AI build you a personalized itinerary in seconds.
               </p>
               <button 
                 onClick={() => navigate(`/recommendations/${destination}`)}
-                className="w-full bg-white text-blue-600 font-bold py-4 rounded-2xl shadow-lg hover:shadow-white/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                className="w-full bg-white text-primary font-bold py-4 rounded-2xl shadow-lg hover:shadow-white/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
               >
                  <Sparkles size={18} />
                  Start Planning

@@ -4,14 +4,14 @@ import { useDispatch } from 'react-redux';
 import {
   Plane, Train, BedDouble, Sparkles, MapPin, Calendar,
   IndianRupee, ArrowRight, Loader2, AlertCircle, Clock, Star, RefreshCw,
-  Send, User, Check, ChevronRight
+  Send, User, Check, ChevronRight, Paperclip, Mic
 } from 'lucide-react';
 import { setCurrentTrip } from '../store/tripSlice';
 import { addToast } from '../store/uiSlice';
 import API from '../services/api';
 
 function Skeleton() {
-  return <div className="h-16 bg-slate-100 rounded-xl animate-pulse" />;
+  return <div className="h-16 bg-surface animate-pulse rounded-input" />;
 }
 
 export default function ModelTripPage() {
@@ -48,6 +48,8 @@ export default function ModelTripPage() {
   const [error,      setError]        = useState('');
   const [inputValue, setInputValue]   = useState('');
 
+  const welcomeSent = useRef(false);
+
   // Auto-scroll chat
   useEffect(() => {
     if (scrollRef.current) {
@@ -67,8 +69,9 @@ export default function ModelTripPage() {
       }, delay);
     };
 
-    if (chatStep === 0) {
-      botSay("👋 Hi! I'm your TrippyGo AI Assistant. I'll help you plan the perfect trip using our real-world dataset. Where would you like to go?");
+    if (chatStep === 0 && messages.length === 0 && !isTyping) {
+      welcomeSent.current = true;
+      botSay("👋 Hi! I'm your TrippyGo AI Assistant. I'll help you curate the perfect journey using travel intelligence. Where would you like to go?");
       setChatStep(1);
     }
   }, [chatStep, step]);
@@ -132,9 +135,9 @@ export default function ModelTripPage() {
         if (form.categories.trains)   promises.push(API.get(`/model/trains?from=${src}&to=${dest}`).then(r => ({ type: 'trains', data: r.data })));
       }
 
-      const results = await Promise.allSettled(promises);
-      
       let anySuccess = false;
+      let modelError = '';
+      
       results.forEach(res => {
         if (res.status === 'fulfilled') {
           anySuccess = true;
@@ -143,11 +146,17 @@ export default function ModelTripPage() {
           if (type === 'hotels')     setHotels(data);
           if (type === 'flights')    setFlights(data);
           if (type === 'trains')     setTrains(data);
+        } else {
+          // Check for API authentication errors
+          const detail = res.reason?.response?.data?.detail || '';
+          if (detail.includes('401') || detail.includes('Authentication')) {
+            modelError = 'AI Authentication Error (Invalid API Key). Check FastAPI environment.';
+          }
         }
       });
 
       if (!anySuccess && (form.categories.activities || form.categories.hotels)) {
-        setError('FastAPI model not running. Start it: uvicorn main:app --port 8000 --reload');
+        setError(modelError || 'FastAPI model not reachable. Ensure uvicorn is running on port 8000.');
       }
     } catch {
       setError('Could not reach the model server.');
@@ -202,97 +211,174 @@ export default function ModelTripPage() {
   };
 
   const scoreColor = (s) =>
-    s >= 80 ? 'bg-green-500 text-white' :
-    s >= 60 ? 'bg-yellow-400 text-slate-800' :
-    s >= 40 ? 'bg-orange-500 text-white' : 'bg-slate-400 text-white';
+    s >= 80 ? 'text-primary' :
+    s >= 60 ? 'text-accent' :
+    s >= 40 ? 'text-secondary' : 'text-neutral-400';
+
+  const suggestions = [
+    { text: "Plan a 5-day trip to Tokyo", icon: <Plane size={18} /> },
+    { text: "Find cafes in Paris", icon: <Send size={18} /> },
+    { text: "Budget itinerary for Bali", icon: <Calendar size={18} /> },
+    { text: "Weekend getaway in NYC", icon: <Sparkles size={18} /> }
+  ];
 
   // ── STEP 1: Conversational Chat ───────────────────────────
   if (step === 1) return (
-    <div className="max-w-2xl mx-auto py-8 flex flex-col h-[80vh]">
-      <div className="mb-4 flex items-center gap-2 px-4 shrink-0">
-        <Sparkles size={22} className="text-blue-500" />
-        <h1 className="text-xl font-bold text-slate-900">AI Travel Assistant</h1>
-      </div>
+    <div className="w-full h-full flex flex-col bg-white overflow-hidden animate-in fade-in duration-1000">
+      {/* Editorial Header - Only show if messages exist */}
+      {messages.length > 0 && (
+        <div className="px-8 md:px-20 pt-12 md:pt-16 pb-8 border-b border-divider">
+          <div className="max-w-5xl mx-auto flex items-end justify-between">
+            <div>
+              <h1 className="text-4xl md:text-6xl font-black text-[#111111] tracking-tighter leading-none mb-2">
+                AI Planner<span className="text-[#EAEAEC]">.</span>
+              </h1>
+              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#8E8E93]">Intelligence Engine v2.0</p>
+            </div>
+          </div>
+        </div>
+      )}
 
-      <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col">
-        {/* Message Area */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-4 scroll-smooth">
-          {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
-              <div className={`flex gap-3 max-w-[85%] ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${m.role === 'user' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-blue-500'}`}>
-                  {m.role === 'user' ? <User size={16} /> : <Sparkles size={16} />}
+      <div className="flex-1 flex flex-col min-h-0 relative">
+        {/* Scrollable Chat Area */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 md:px-20 py-12 scrollbar-hide">
+          <div className="max-w-4xl mx-auto w-full">
+            {messages.length === 0 ? (
+              /* Centered Landing Layout */
+              <div className="flex flex-col items-center justify-center py-10 md:py-20 text-center animate-in zoom-in-95 duration-700">
+                <div className="w-16 h-16 md:w-20 md:h-20 bg-[#F5F5F7] text-[#111111] flex items-center justify-center rounded-2xl mb-8 md:mb-12">
+                  <Sparkles size={32} strokeWidth={1.5} />
                 </div>
-                <div className={`rounded-2xl p-4 text-sm leading-relaxed ${m.role === 'user' ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-slate-50 text-slate-800 rounded-tl-none border border-slate-100'}`}>
-                  {m.content}
+                <h1 className="text-4xl md:text-6xl font-black text-[#111111] tracking-tighter leading-tight mb-6">
+                  Where to next, Traveler?
+                </h1>
+                <p className="max-w-lg text-[15px] md:text-[18px] font-medium text-[#8E8E93] leading-relaxed mb-12 md:mb-16">
+                  I'm your AI travel planner. Ask me to plan a trip, find hidden gems, or check the weather anywhere in the world.
+                </p>
+
+                {/* Suggestions Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl mb-12">
+                  {suggestions.map((s, idx) => (
+                    <button 
+                      key={idx}
+                      onClick={() => { setInputValue(s.text); handleUserAnswer(s.text); }}
+                      className="flex items-center gap-4 p-5 bg-white border border-[#EAEAEC] hover:border-[#111111] transition-all group group-hover:shadow-subtle text-left"
+                    >
+                      <div className="w-10 h-10 flex items-center justify-center bg-[#F5F5F7] text-[#111111] group-hover:bg-[#111111] group-hover:text-white transition-colors duration-300">
+                        {s.icon}
+                      </div>
+                      <span className="text-[15px] font-bold text-[#111111]">{s.text}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
-          ))}
-          {isTyping && (
-            <div className="flex justify-start">
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex gap-1.5">
-                <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce" />
+            ) : (
+              /* Chat Message Flow */
+              <div className="space-y-12 md:space-y-20 pb-20">
+                {messages.map((m, i) => (
+                  <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-4 duration-700`}>
+                    <div className={`flex gap-6 md:gap-12 max-w-full md:max-w-[90%] ${m.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                      <div className={`w-10 h-10 md:w-14 md:h-14 flex items-center justify-center shrink-0 ${m.role === 'user' ? 'bg-[#111111] text-white shadow-xl' : 'bg-white border border-[#EAEAEC] text-[#111111] shadow-sm'}`}>
+                        {m.role === 'user' ? <User size={16} /> : <Sparkles size={16} strokeWidth={2.5} />}
+                      </div>
+                      <div className="flex flex-col gap-2 pt-2">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8E8E93]">
+                          {m.role === 'user' ? 'Explorer' : 'AI Assistant'}
+                        </span>
+                        <div className={`text-[18px] md:text-[24px] leading-[1.4] transition-all duration-300 ${m.role === 'user' ? 'text-[#111111] font-black italic tracking-tight' : 'text-[#111111] font-medium tracking-tight'}`}>
+                          {m.content}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {isTyping && (
+                  <div className="flex justify-start pt-4">
+                    <div className="flex gap-3 px-24">
+                      <div className="w-2 h-2 bg-primary animate-pulse" />
+                      <div className="w-2 h-2 bg-primary animate-pulse [animation-delay:0.2s]" />
+                      <div className="w-2 h-2 bg-primary animate-pulse [animation-delay:0.4s]" />
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Morphing Input Area */}
-        <div className="p-4 bg-slate-50/50 border-t border-slate-100">
-          <div className="max-w-xl mx-auto">
+        {/* Premium Platform Input Area */}
+        <div className={`relative z-10 border-t border-divider bg-white px-8 md:px-20 py-10 transition-all duration-700 ${messages.length === 0 ? '-translate-y-0' : 'fixed bottom-0 left-0 right-0'}`}>
+          <div className="max-w-4xl mx-auto">
             {chatStep === 1 || chatStep === 2 || chatStep === 6 ? (
-              <form className="relative" onSubmit={(e) => { e.preventDefault(); handleUserAnswer(inputValue); }}>
-                <input autoFocus value={inputValue} onChange={(e) => setInputValue(e.target.value)}
-                  placeholder={chatStep === 1 ? "Where do you want to go?" : chatStep === 2 ? "Leaving from city..." : "Tell me more..."}
-                  className="w-full pl-5 pr-12 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm shadow-sm focus:border-blue-400 focus:ring-4 focus:ring-blue-50 outline-none transition-all" />
-                <button type="submit" disabled={!inputValue.trim()} className="absolute right-2 top-2 p-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-30 transition-all active:scale-95">
-                  <Send size={18} />
-                </button>
-              </form>
-            ) : chatStep === 3 ? (
-              <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-300">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-                    <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Start Date</label>
-                    <input type="date" value={form.startDate} onChange={(e) => setForm(p=>({...p, startDate: e.target.value}))} className="w-full text-sm outline-none cursor-pointer" />
+              <div className="flex flex-col gap-6">
+                <form 
+                  className="relative flex items-center bg-[#F9F9F9] border border-[#EAEAEC] rounded-full px-6 py-2 group focus-within:border-[#111111] focus-within:bg-white transition-all duration-500 shadow-sm" 
+                  onSubmit={(e) => { e.preventDefault(); handleUserAnswer(inputValue); }}
+                >
+                  <button type="button" className="p-3 text-[#8E8E93] hover:text-[#111111] transition-colors">
+                    <Paperclip size={22} strokeWidth={1.5} />
+                  </button>
+                  <input 
+                    autoFocus 
+                    value={inputValue} 
+                    onChange={(e) => setInputValue(e.target.value)}
+                    placeholder="Where to next?"
+                    className="flex-1 py-5 px-4 bg-transparent text-[18px] font-bold text-[#111111] outline-none placeholder:text-[#8E8E93] placeholder:italic" 
+                  />
+                  <div className="flex items-center gap-3">
+                    <button type="button" className="p-3 text-[#8E8E93] hover:text-[#111111] transition-colors">
+                      <Mic size={22} strokeWidth={1.5} />
+                    </button>
+                    <button 
+                      type="submit" 
+                      disabled={!inputValue.trim()} 
+                      className={`ml-2 p-4 rounded-full transition-all duration-300 ${inputValue.trim() ? 'bg-[#111111] text-white' : 'bg-[#EEEEF2] text-[#8E8E93]'}`}
+                    >
+                      <Send size={20} strokeWidth={2.5} />
+                    </button>
                   </div>
-                  <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-                    <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">End Date</label>
-                    <input type="date" value={form.endDate} onChange={(e) => setForm(p=>({...p, endDate: e.target.value}))} className="w-full text-sm outline-none cursor-pointer" />
+                </form>
+                <p className="text-[10px] text-center text-[#8E8E93] font-black uppercase tracking-[0.3em] opacity-60">
+                  TrippyGo AI can make mistakes. Verify important travel details.
+                </p>
+              </div>
+            ) : chatStep === 3 ? (
+              <div className="flex flex-col gap-10">
+                <div className="grid grid-cols-2 gap-12">
+                  <div className="border-b-2 border-divider pb-4">
+                    <label className="label-small block mb-3 text-[#8E8E93]">Departure Date</label>
+                    <input type="date" value={form.startDate} onChange={(e) => setForm(p=>({...p, startDate: e.target.value}))} className="w-full text-[18px] font-bold bg-transparent outline-none cursor-pointer text-[#111111]" />
+                  </div>
+                  <div className="border-b-2 border-divider pb-4">
+                    <label className="label-small block mb-3 text-[#8E8E93]">Return Date</label>
+                    <input type="date" value={form.endDate} onChange={(e) => setForm(p=>({...p, endDate: e.target.value}))} className="w-full text-[18px] font-bold bg-transparent outline-none cursor-pointer text-[#111111]" />
                   </div>
                 </div>
-                <button onClick={() => handleUserAnswer(`${form.startDate} to ${form.endDate}`)} className="w-full py-3 bg-blue-600 text-white rounded-2xl font-bold text-sm hover:bg-blue-700 transition-all">Confirm Dates</button>
+                <button onClick={() => handleUserAnswer(`${form.startDate} to ${form.endDate}`)} className="bg-[#111111] text-white py-5 text-[14px] font-black uppercase tracking-[0.3em] transition-all hover:bg-black active:scale-[0.98]">Confirm Window</button>
               </div>
             ) : chatStep === 4 ? (
-              <div className="grid grid-cols-3 gap-2 animate-in slide-in-from-right-4 duration-300">
+              <div className="grid grid-cols-3 gap-6">
                 {['budget', 'moderate', 'luxury'].map(b => (
-                  <button key={b} onClick={() => handleUserAnswer(b)} className="py-3.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50 transition-all capitalize">
-                    {b}
+                  <button key={b} onClick={() => handleUserAnswer(b)} className="group relative overflow-hidden aspect-square flex flex-col items-center justify-center border-4 border-[#EAEAEC] hover:border-[#111111] transition-all bg-white">
+                    <span className="text-[12px] font-black uppercase tracking-[0.3em] text-[#8E8E93] group-hover:text-[#111111] transition-colors">{b}</span>
+                    <ChevronRight size={16} className="mt-2 text-[#EAEAEC] group-hover:text-[#111111] transition-colors" />
                   </button>
                 ))}
               </div>
             ) : chatStep === 5 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm animate-in zoom-in-95 duration-300">
-                 <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="space-y-10">
+                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                    {Object.keys(form.categories).map(cat => (
-                     <label key={cat} className="flex items-center gap-3 cursor-pointer group">
-                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${form.categories[cat] ? 'bg-blue-100 text-blue-600' : 'bg-slate-50 text-slate-400'}`}>
-                         {cat === 'activities' ? <Sparkles size={18}/> : cat === 'hotels' ? <BedDouble size={18}/> : cat === 'flights' ? <Plane size={18}/> : <Train size={18}/>}
+                     <label key={cat} className="flex flex-col items-center justify-center aspect-square border-2 border-[#EAEAEC] cursor-pointer hover:border-[#111111] transition-all group relative bg-white">
+                       <input type="checkbox" checked={form.categories[cat]} onChange={() => setForm(p=>({...p, categories:{...p.categories, [cat]: !p.categories[cat]}}))} className="hidden" />
+                       <div className={`absolute top-4 right-4 w-6 h-6 border-2 ${form.categories[cat] ? 'bg-[#111111] border-[#111111] text-white' : 'border-[#EAEAEC] group-hover:border-[#111111]'} flex items-center justify-center transition-all`}>
+                         {form.categories[cat] && <Check size={14} strokeWidth={3} />}
                        </div>
-                       <div className="flex-1">
-                         <p className="text-xs font-bold text-slate-800 capitalize">{cat}</p>
-                         <input type="checkbox" checked={form.categories[cat]} onChange={() => setForm(p=>({...p, categories:{...p.categories, [cat]: !p.categories[cat]}}))} className="hidden" />
-                       </div>
-                       <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${form.categories[cat] ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200'}`}>
-                         {form.categories[cat] && <Check size={12} />}
-                       </div>
+                       <span className="text-[11px] font-black text-[#111111] uppercase tracking-widest text-center px-2">{cat}</span>
                      </label>
                    ))}
                  </div>
-                 <button onClick={() => handleUserAnswer("Categories selected")} className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-sm">Continue</button>
+                 <button onClick={() => handleUserAnswer("Categories selected")} className="w-full bg-[#111111] text-white py-5 text-[14px] font-black uppercase tracking-[0.3em] transition-all hover:bg-black">Finalize Extraction</button>
               </div>
             ) : null}
           </div>
@@ -303,20 +389,14 @@ export default function ModelTripPage() {
 
   // ── STEP 3: Generating ────────────────────────────────────
   if (step === 3) return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-      <div className="relative mb-8">
-        <div className="w-24 h-24 bg-blue-50 rounded-3xl flex items-center justify-center shadow-lg">
-          <Plane size={40} className="text-blue-600 animate-bounce" />
-        </div>
-        <div className="absolute inset-0 rounded-3xl border-4 border-blue-200 animate-ping opacity-30" />
+    <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
+      <div className="w-16 h-16 bg-neutral-50 border border-divider rounded-input flex items-center justify-center mb-8">
+        <Loader2 size={24} className="text-neutral-900 animate-spin" strokeWidth={1.5} />
       </div>
-      <h2 className="text-2xl font-bold text-slate-900 mb-2">Building your perfect trip…</h2>
-      <p className="text-slate-500 text-sm max-w-sm leading-relaxed">
-        The RAG model is searching flights, hotels, trains and activities to create your personalised <strong>{calculateDays()}-day itinerary to {form.destination}</strong>.
+      <h2 className="text-[18px] font-medium text-neutral-900 mb-2">Analyzing Data</h2>
+      <p className="text-neutral-500 text-[14px] max-w-sm leading-relaxed">
+        Building your itinerary for {form.destination}...
       </p>
-      <div className="w-64 h-1.5 bg-slate-100 rounded-full mt-8 overflow-hidden">
-        <div className="h-full bg-blue-500 rounded-full animate-pulse w-3/4" />
-      </div>
     </div>
   );
 
@@ -325,20 +405,20 @@ export default function ModelTripPage() {
   const pinnedCount = pinned.activities.length + pinned.hotels.length + pinned.flights.length + pinned.trains.length;
 
   return (
-    <div className="max-w-4xl mx-auto py-6">
+    <div className="max-w-4xl py-6">
 
       {/* Trip summary */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-12">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
-            {form.source ? `${form.source} → ` : ''}{form.destination}
+          <h1 className="text-[24px] font-medium text-neutral-900">
+            {form.destination}
           </h1>
-          <p className="text-xs text-slate-400">{daysCount} days · {form.budget} budget {pinnedCount > 0 && <span className="text-blue-600 font-bold ml-2">· {pinnedCount} Pinned</span>}</p>
+          <p className="text-[14px] text-neutral-500 mt-1">{daysCount} days · {form.budget} budget</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => setStep(1)} className="text-xs border border-slate-200 text-slate-600 px-3 py-2 rounded-xl hover:bg-slate-50">← Edit</button>
-          <button onClick={loadPreview} className="flex items-center gap-1.5 text-xs border border-slate-200 text-slate-600 px-3 py-2 rounded-xl hover:bg-slate-50">
-            <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Refresh
+        <div className="flex gap-3">
+          <button onClick={() => setStep(1)} className="btn-secondary">Edit</button>
+          <button onClick={loadPreview} className="btn-secondary">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
@@ -361,30 +441,27 @@ export default function ModelTripPage() {
 
         {/* Activities */}
         {form.categories.activities && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-              <Sparkles size={15} className="text-blue-500" /> Activities in {form.destination}
-            </h3>
+          <div className="space-y-4">
+            <h3 className="label-small">Activities</h3>
             {loading ? <div className="space-y-2">{[1,2,3,4].map(i=><Skeleton key={i}/>)}</div>
-            : activities.length === 0 ? <p className="text-xs text-slate-400 text-center py-6">No activities found</p>
-            : <div className="space-y-2">
+            : activities.length === 0 ? <p className="text-[13px] text-neutral-400 italic">No matches found.</p>
+            : <div className="space-y-4">
                 {activities.map((a, i) => {
                   const score = a.instaScore || Math.round((a.rating||0)*20);
                   const isP = isPinned('activities', a);
                   return (
-                    <div key={i} className={`flex items-start gap-3 rounded-xl p-3 border cursor-pointer transition-all ${isP ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-transparent hover:border-slate-200'}`} onClick={() => togglePin('activities', a)}>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs font-bold text-slate-800 truncate">{a.activity}</p>
-                          <span className={`shrink-0 text-[9px] font-black px-1.5 rounded-full ${scoreColor(score)}`}>{score}</span>
+                    <div key={i} className={`card-minimal p-4 cursor-pointer hover:border-neutral-900 ${isP ? 'border-neutral-900' : ''}`} onClick={() => togglePin('activities', a)}>
+                      <div className="flex justify-between items-start">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-medium text-neutral-900 truncate">{a.activity}</p>
+                          <div className="flex items-center gap-3 mt-1.5">
+                            <span className="text-[12px] text-neutral-500">₹{Number(a.price).toLocaleString('en-IN')}</span>
+                            <span className="text-[12px] text-neutral-400">·</span>
+                            <span className="text-[12px] text-neutral-500">{a.time_hr}h</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <span className="text-[10px] text-slate-400 flex items-center gap-0.5"><Clock size={9}/>{a.time_hr}h</span>
-                          <span className="text-[10px] text-green-600 font-semibold">₹{Number(a.price).toLocaleString('en-IN')}</span>
-                          <span className="text-[10px] text-amber-500 flex items-center gap-0.5"><Star size={9} fill="currentColor"/>{a.rating}</span>
-                        </div>
+                        <span className={`text-[11px] font-medium ${scoreColor(score)}`}>{score}% Match</span>
                       </div>
-                      {isP && <Sparkles size={12} className="text-blue-500 mt-1 shrink-0 animate-pulse" />}
                     </div>
                   );
                 })}
@@ -395,29 +472,26 @@ export default function ModelTripPage() {
 
         {/* Hotels */}
         {form.categories.hotels && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-              <BedDouble size={15} className="text-blue-500" /> Hotels in {form.destination}
-            </h3>
+          <div className="space-y-4">
+            <h3 className="label-small">Hotels</h3>
             {loading ? <div className="space-y-2">{[1,2,3].map(i=><Skeleton key={i}/>)}</div>
-            : hotels.length === 0 ? <p className="text-xs text-slate-400 text-center py-6">No hotels found</p>
-            : <div className="space-y-2">
+            : hotels.length === 0 ? <p className="text-[13px] text-neutral-400 italic">No matches found.</p>
+            : <div className="space-y-4">
                 {hotels.map((h, i) => {
                   const isP = isPinned('hotels', h);
                   return (
-                    <div key={i} className={`flex items-center justify-between rounded-xl p-3 border cursor-pointer transition-all ${isP ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-transparent hover:border-slate-200'}`} onClick={() => togglePin('hotels', h)}>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-800 truncate">{h.hotel_name}</p>
-                        <div className="flex items-center gap-1 mt-0.5">
-                          {[...Array(5)].map((_,si)=><Star key={si} size={9} fill={si<Math.round(h.rating)?'#F59E0B':'none'} stroke="#F59E0B"/>)}
+                    <div key={i} className={`card-minimal p-4 cursor-pointer hover:border-neutral-900 ${isP ? 'border-neutral-900' : ''}`} onClick={() => togglePin('hotels', h)}>
+                      <div className="flex justify-between items-start">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-medium text-neutral-900 truncate">{h.hotel_name}</p>
+                          <div className="flex items-center gap-1 mt-1.5">
+                            {[...Array(5)].map((_,si)=><Star key={si} size={9} fill={si<Math.round(h.rating)?'#171717':'none'} stroke="#171717" strokeWidth={1.5} />)}
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-right shrink-0 ml-2 flex items-center gap-2">
-                        <div>
-                           <p className="text-xs font-black text-slate-900">₹{Number(h.price_per_night).toLocaleString('en-IN')}</p>
-                           <p className="text-[9px] text-slate-400">/night</p>
+                        <div className="text-right">
+                           <p className="text-[14px] font-medium text-neutral-900">₹{Number(h.price_per_night).toLocaleString('en-IN')}</p>
+                           <p className="text-[10px] text-neutral-400">/ night</p>
                         </div>
-                        {isP && <Sparkles size={12} className="text-blue-500 animate-pulse" />}
                       </div>
                     </div>
                   );
@@ -429,27 +503,24 @@ export default function ModelTripPage() {
 
         {/* Flights */}
         {(form.source && form.categories.flights) && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-              <Plane size={15} className="text-blue-500" /> Flights: {form.source} → {form.destination}
-            </h3>
+          <div className="space-y-4">
+            <h3 className="label-small">Flights</h3>
             {loading ? <div className="space-y-2">{[1,2,3].map(i=><Skeleton key={i}/>)}</div>
-            : flights.length === 0 ? <p className="text-xs text-slate-400 text-center py-6">No flights found</p>
-            : <div className="space-y-2">
+            : flights.length === 0 ? <p className="text-[13px] text-neutral-400 italic">No matches found.</p>
+            : <div className="space-y-4">
                 {flights.map((f, i) => {
                   const isP = isPinned('flights', f);
                   return (
-                    <div key={i} className={`flex items-center justify-between rounded-xl p-3 border cursor-pointer transition-all ${isP ? 'bg-blue-600 border-blue-700 text-white' : 'bg-blue-50 border-transparent hover:border-slate-200'}`} onClick={() => togglePin('flights', f)}>
-                      <div className="min-w-0">
-                        <p className={`text-xs font-bold ${isP ? 'text-white' : 'text-slate-800'}`}>{f.airline} · {f.flight_number}</p>
-                        <p className={`text-[10px] ${isP ? 'text-blue-100' : 'text-slate-400'}`}>{f.departure_cty} → {f.destination_city}</p>
-                      </div>
-                      <div className="text-right shrink-0 ml-2 flex items-center gap-2">
-                        <div>
-                          <p className={`text-[10px] flex items-center gap-0.5 justify-end ${isP ? 'text-blue-100' : 'text-slate-400'}`}><Clock size={9}/>{f.duration_hours}h</p>
-                          <p className={`text-xs font-black ${isP ? 'text-white' : 'text-slate-900'}`}>₹{Number(f.price).toLocaleString('en-IN')}</p>
+                    <div key={i} className={`card-minimal p-4 cursor-pointer hover:border-neutral-900 ${isP ? 'border-neutral-900' : ''}`} onClick={() => togglePin('flights', f)}>
+                      <div className="flex justify-between items-start">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-medium text-neutral-900 truncate">{f.airline}</p>
+                          <p className="text-[12px] text-neutral-500 mt-1">{f.flight_number} · {f.departure_cty} → {f.destination_city}</p>
                         </div>
-                        {isP && <Sparkles size={12} className="text-white animate-pulse" />}
+                        <div className="text-right">
+                          <p className="text-[14px] font-medium text-neutral-900">₹{Number(f.price).toLocaleString('en-IN')}</p>
+                          <p className="text-[10px] text-neutral-400">{f.duration_hours}h</p>
+                        </div>
                       </div>
                     </div>
                   );
@@ -461,27 +532,24 @@ export default function ModelTripPage() {
 
         {/* Trains */}
         {(form.source && form.categories.trains) && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-5">
-            <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-              <Train size={15} className="text-green-500" /> Trains: {form.source} → {form.destination}
-            </h3>
+          <div className="space-y-4">
+            <h3 className="label-small">Trains</h3>
             {loading ? <div className="space-y-2">{[1,2,3].map(i=><Skeleton key={i}/>)}</div>
-            : trains.length === 0 ? <p className="text-xs text-slate-400 text-center py-6">No trains found</p>
-            : <div className="space-y-2">
+            : trains.length === 0 ? <p className="text-[13px] text-neutral-400 italic">No matches found.</p>
+            : <div className="space-y-4">
                 {trains.map((t, i) => {
                   const isP = isPinned('trains', t);
                   return (
-                    <div key={i} className={`flex items-center justify-between rounded-xl p-3 border cursor-pointer transition-all ${isP ? 'bg-green-600 border-green-700 text-white' : 'bg-green-50 border-transparent hover:border-slate-200'}`} onClick={() => togglePin('trains', t)}>
-                      <div className="min-w-0">
-                        <p className={`text-xs font-bold ${isP ? 'text-white' : 'text-slate-800'}`}>{t.train_name} · #{t.train_no}</p>
-                        <p className={`text-[10px] ${isP ? 'text-green-100' : 'text-slate-400'}`}>{t.departure_city} → {t.destination_city}</p>
-                      </div>
-                      <div className="text-right shrink-0 ml-2 flex items-center gap-2">
-                        <div>
-                           <p className={`text-[10px] flex items-center gap-0.5 justify-end ${isP ? 'text-green-100' : 'text-slate-400'}`}><Clock size={9}/>{t.duration_hours}h</p>
-                           <p className={`text-xs font-black ${isP ? 'text-white' : 'text-slate-900'}`}>₹{Number(t.price).toLocaleString('en-IN')}</p>
+                    <div key={i} className={`card-minimal p-4 cursor-pointer hover:border-neutral-900 ${isP ? 'border-neutral-900' : ''}`} onClick={() => togglePin('trains', t)}>
+                      <div className="flex justify-between items-start">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-medium text-neutral-900 truncate">{t.train_name}</p>
+                          <p className="text-[12px] text-neutral-500 mt-1">#{t.train_no} · {t.departure_city} → {t.destination_city}</p>
                         </div>
-                        {isP && <Sparkles size={12} className="text-white animate-pulse" />}
+                        <div className="text-right">
+                           <p className="text-[14px] font-medium text-neutral-900">₹{Number(t.price).toLocaleString('en-IN')}</p>
+                           <p className="text-[10px] text-neutral-400">{t.duration_hours}h</p>
+                        </div>
                       </div>
                     </div>
                   );
@@ -493,13 +561,14 @@ export default function ModelTripPage() {
       </div>
 
       {/* Generate button */}
-      <button onClick={handleGenerate}
-        className="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-base py-4 rounded-2xl transition-all shadow-lg shadow-blue-100 active:scale-[0.98]">
-        <Sparkles size={20} /> {pinnedCount > 0 ? `Generate with ${pinnedCount} Pinned Items` : `Generate Full ${daysCount}-Day Itinerary`}
-      </button>
-      <p className="text-[11px] text-center text-slate-400 mt-3 font-medium">
-        {pinnedCount > 0 ? "AI will prioritize your pinned selections." : "AI will build the best itinerary based on your preferences."}
-      </p>
+      <div className="mt-12 pt-8 border-t border-divider">
+        <button onClick={handleGenerate} className="btn-minimal w-full py-4 text-[15px]">
+          Create Itinerary
+        </button>
+        <p className="text-[12px] text-center text-neutral-400 mt-4 leading-relaxed">
+          The AI will generate a complete {daysCount}-day plan based on your selections.
+        </p>
+      </div>
     </div>
   );
 }

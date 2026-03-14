@@ -3,7 +3,7 @@
 
 import axios from "axios";
 
-const MODEL_URL = process.env.MODEL_API_URL || "http://localhost:8000";
+const MODEL_URL = process.env.MODEL_API_URL || "http://127.0.0.1:8000";
 
 const modelClient = axios.create({
   baseURL: MODEL_URL,

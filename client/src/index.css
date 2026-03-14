@@ -4,31 +4,52 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer utilities {
+  .shadow-brand {
+    box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.08);
+  }
+}
+
 body {
-  @apply bg-white text-theme-forest antialiased;
+  @apply bg-background text-neutral-800 antialiased;
   font-family: 'Inter', sans-serif;
-  font-weight: 400;
+  font-weight: 450;
   line-height: 1.6;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  @apply text-primary tracking-tight;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
 }
 
+h1 { @apply text-4xl font-bold; }
+h2 { @apply text-2xl font-bold; }
+
 .label-small {
-  @apply font-medium uppercase tracking-wider text-[10px];
+  @apply font-bold uppercase tracking-[0.2em] text-neutral-400 text-[10px];
 }
 
 @layer components {
-  .glass-card {
-    @apply bg-white border border-neutral-200 rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300;
+  .card-minimal {
+    @apply bg-white border border-divider rounded-card transition-all duration-300 hover:shadow-brand hover:border-neutral-300;
   }
 
-  .btn-primary {
-    @apply px-5 py-2.5 bg-theme-forest hover:bg-theme-sage text-white font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98];
+  .input-minimal {
+    @apply w-full px-4 py-3 bg-surface border border-divider rounded-input text-[14px] focus:bg-white focus:border-primary transition-all duration-200 outline-none placeholder:text-neutral-300;
+  }
+
+  .btn-minimal {
+    @apply px-6 py-3 bg-primary text-white rounded-input text-[13px] font-bold hover:bg-neutral-800 transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 bg-white border border-divider text-primary rounded-input text-[13px] font-bold hover:bg-surface transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2;
   }
 }
+
+
+
 
 ::-webkit-scrollbar {
   width: 6px;
@@ -37,7 +58,7 @@ h1, h2, h3, h4, h5, h6 {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-theme-sand rounded-full hover:bg-theme-sage;
+  @apply bg-neutral-200 rounded-full hover:bg-neutral-300;
 }
 
 .scrollbar-thin::-webkit-scrollbar {

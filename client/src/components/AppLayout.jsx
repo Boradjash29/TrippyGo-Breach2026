@@ -7,8 +7,8 @@ import ToastContainer from './ToastContainer';
 
 const AppLayout = () => {
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden">
-      {/* Sidebar - Fixed 260px */}
+    <div className="flex h-screen bg-background overflow-hidden font-sans">
+      {/* Sidebar */}
       <Sidebar />
 
       {/* Main Content Area */}
@@ -17,8 +17,8 @@ const AppLayout = () => {
         <TopBar />
 
         {/* Page Content - Scrolls independently */}
-        <main className="flex-1 overflow-y-auto p-6 bg-[#F8FAFC]">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 overflow-y-auto bg-white">
+          <div className="w-full h-full">
             <Outlet />
           </div>
         </main>

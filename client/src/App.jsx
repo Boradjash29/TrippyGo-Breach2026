@@ -22,6 +22,7 @@ import ExplorePage from './pages/ExplorePage';
 import ExploreDetailPage from './pages/ExploreDetailPage';
 import ShareTripPage from './pages/ShareTripPage';
 import ModelTripPage from './pages/ModelTripPage';                    // ← NEW LINE 1
+import SoloConnectPage from './pages/SoloConnectPage';
 
 import { useSelector } from 'react-redux';
 
@@ -58,6 +59,7 @@ function App() {
           <Route path="newspots" element={<NewSpotsPage />} />
           <Route path="weather" element={<WeatherPage />} />
           <Route path="recommendations/:destination" element={<RecommendationsPage />} />
+          <Route path="solo-connect" element={<SoloConnectPage />} />
           <Route path="itinerary" element={<ItineraryPage />} />
           <Route path="itinerary/:tripId" element={<ItineraryPage />} />
         </Route>

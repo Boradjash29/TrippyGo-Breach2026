@@ -9,11 +9,14 @@ from pathlib import Path
 from typing import Optional
 from contextlib import asynccontextmanager
 
+import google.generativeai as genai
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from openai import OpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
 
 try:
     import faiss
@@ -22,18 +25,11 @@ try:
 except ImportError:
     VECTOR_SEARCH = False
 
-OPENROUTER_API_KEY = os.getenv(
-    "OPENROUTER_API_KEY",
-    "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"
-)
-MODEL_ID = "google/gemini-2.0-flash-001"
-DATA_DIR = Path(__file__).parent / "data"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AIzaSyCo_sLq8Hy9nRH2p41a7GBRspumXQVJ8-0")
+genai.configure(api_key=GEMINI_API_KEY)
+MODEL_NAME = "models/gemini-1.5-flash"
 
-client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=OPENROUTER_API_KEY,
-    http_client=httpx.Client()
-)
+DATA_DIR = Path(__file__).parent / "data"
 
 # ── Pydantic models ──────────────────────────────────────────
 class ActivityRequest(BaseModel):
@@ -147,15 +143,16 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 # ── Helpers ──────────────────────────────────────────────────
 def call_ai(prompt):
-    r = client.chat.completions.create(
-        model=MODEL_ID,
-        messages=[
-            {"role": "system", "content": "You are an expert travel planner. Return ONLY valid JSON when asked. No markdown."},
-            {"role": "user", "content": prompt}
-        ],
-        temperature=0.4
-    )
-    return r.choices[0].message.content
+    try:
+        model = genai.GenerativeModel(
+            MODEL_NAME,
+            system_instruction="You are an expert travel planner. Return ONLY valid JSON when asked. No markdown."
+        )
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        print(f"AI Call Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 def parse_json(text):
     text = re.sub(r"```json|```", "", text).strip()

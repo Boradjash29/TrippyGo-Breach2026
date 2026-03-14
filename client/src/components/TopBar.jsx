@@ -11,23 +11,22 @@ const TopBar = () => {
   const { notifications, unreadCount } = useSelector(state => state.notifications);
   const [showNotifications, setShowNotifications] = useState(false);
   
-  // Simple breadcrumb logic
   const getBreadcrumbs = () => {
     const path = location.pathname === '/' || location.pathname === '/plan' ? 'Planner' : location.pathname.substring(1);
     const formattedPath = path.charAt(0).toUpperCase() + path.slice(1);
     
     return (
-      <div className="flex items-center text-sm">
+      <div className="flex items-center text-[13px]">
         <span 
-          className="text-slate-500 hover:text-blue-600 cursor-pointer transition-colors"
+          className="text-primary/60 hover:text-primary cursor-pointer transition-colors"
           onClick={() => navigate('/plan')}
         >
-          Planner
+          TrippyGo
         </span>
         {location.pathname !== '/' && location.pathname !== '/plan' && (
           <>
-            <span className="text-slate-400 mx-2">/</span>
-            <span className="font-semibold text-slate-800">{formattedPath}</span>
+            <span className="text-secondary mx-2">/</span>
+            <span className="text-primary font-semibold">{formattedPath}</span>
           </>
         )}
       </div>
@@ -35,63 +34,57 @@ const TopBar = () => {
   };
 
   return (
-    <header className="h-[56px] bg-white border-b border-slate-200 sticky top-0 z-30 px-6 flex items-center justify-between shadow-sm shadow-slate-100/50">
-      {/* LEFT: BREADCRUMBS */}
-      <div className="flex items-center">
-        {getBreadcrumbs()}
+    <header className="h-[72px] bg-white border-b border-divider flex items-center justify-between px-8 shrink-0 relative z-20">
+      <div className="flex items-center gap-4">
+        <h2 className="text-[14px] font-bold text-primary tracking-tight">Dashboard</h2>
       </div>
 
       {/* RIGHT: ACTIONS */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-6">
         {/* Notifications */}
         <div className="relative">
           <button 
             onClick={() => setShowNotifications(!showNotifications)}
-            className={`p-2 rounded-lg transition-all relative ${showNotifications ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}
+            className="relative text-neutral-400 hover:text-primary transition-all p-2"
           >
-            <Bell size={18} />
+            <Bell size={18} strokeWidth={2} />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
-                {unreadCount}
-              </span>
+              <span className="absolute top-2 right-2 w-1.5 h-1.5 bg-primary rounded-full ring-2 ring-white"></span>
             )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-              <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
-                <h3 className="font-bold text-slate-800 text-sm">Notifications</h3>
+            <div className="absolute right-0 mt-2 w-80 bg-white border border-divider rounded-card shadow-lg p-5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[14px] font-semibold text-primary">Notifications</h3>
                 <button 
                   onClick={() => dispatch(markAllAsRead())}
-                  className="text-[10px] font-bold text-blue-600 uppercase tracking-wider hover:underline"
+                  className="text-[11px] font-semibold text-accent hover:text-accent/80 uppercase tracking-wider"
                 >
-                  Mark all as read
+                  Clear all
                 </button>
               </div>
               
-              <div className="max-h-64 overflow-y-auto space-y-2 custom-scrollbar">
+              <div className="max-h-64 overflow-y-auto space-y-2 scrollbar-thin">
                 {notifications.length > 0 ? (
                   notifications.map(n => (
                     <div 
                       key={n.id} 
                       onClick={() => dispatch(markAsRead(n.id))}
-                      className={`p-3 rounded-xl cursor-pointer transition-all ${!n.isRead ? 'bg-blue-50/50 border border-blue-100' : 'hover:bg-slate-50'}`}
+                      className={`p-3 rounded-lg transition-all cursor-pointer border-b border-divider-subtle last:border-0 ${!n.isRead ? 'bg-secondary/30 hover:bg-secondary/50' : 'hover:bg-surface'}`}
                     >
-                      <div className="flex gap-3">
-                        <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!n.isRead ? 'bg-blue-600' : 'bg-slate-200'}`} />
-                        <div>
-                          <p className="text-xs text-slate-700 leading-relaxed">{n.message}</p>
-                          <div className="flex items-center gap-1 mt-1 text-[10px] text-slate-400 font-medium">
-                            <Clock size={10} />
-                            <span>{new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                          </div>
-                        </div>
+                      <p className={`text-[12px] leading-relaxed ${!n.isRead ? 'text-primary font-medium' : 'text-neutral-500'}`}>{n.message}</p>
+                      <div className="flex items-center gap-1.5 mt-2 text-neutral-400">
+                        <Clock size={10} />
+                        <span className="text-[10px]">
+                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
                       </div>
                     </div>
                   ))
                 ) : (
                   <div className="py-8 text-center">
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">No notifications</p>
+                    <p className="text-[12px] text-neutral-400 italic">No new notifications</p>
                   </div>
                 )}
               </div>
@@ -99,12 +92,13 @@ const TopBar = () => {
           )}
         </div>
 
-        <button className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-all">
-          <MoreHorizontal size={18} />
+        <button className="p-2 text-neutral-400 hover:text-primary hover:bg-surface rounded-md transition-all">
+          <MoreHorizontal size={16} strokeWidth={1.5} />
         </button>
       </div>
       {showNotifications && <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} />}
     </header>
+
   );
 };
 

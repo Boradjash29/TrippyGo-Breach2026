@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Compass, MapPin, Star, ChevronRight, Search, Loader2 } from 'lucide-react';
+import { Compass, MapPin, Star, ChevronRight, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 
@@ -24,15 +24,15 @@ const ExplorePage = () => {
 
   if (isLoading) return (
      <div className="h-full flex items-center justify-center p-20">
-      <Loader2 className="animate-spin text-blue-600 mb-4" size={32} />
+      <Loader2 className="animate-spin text-primary mb-4" size={32} />
     </div>
   );
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="mb-10">
-        <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">Explore the World</h1>
-        <p className="text-slate-500 text-lg font-medium">Trending destinations personally curated for your vibe</p>
+        <h1 className="text-4xl font-extrabold text-primary tracking-tight mb-2">Explore the World</h1>
+        <p className="text-neutral-500 text-lg font-medium">Trending destinations personally curated for your vibe</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -56,9 +56,9 @@ const ExplorePage = () => {
               </div>
               <h3 className="text-3xl font-black tracking-tight mb-4">{dest.name}</h3>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 bg-blue-600 px-3 py-1 rounded-xl">
+                <div className="flex items-center gap-1.5 bg-primary px-3 py-1 rounded-xl">
                    <Star className="fill-white" size={12} />
-                   <span className="text-xs font-black">{dest.rating}</span>
+                   <span className="text-xs font-bold text-white">{dest.rating}</span>
                 </div>
                 <button className="bg-white text-slate-900 p-3 rounded-full shadow-lg opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-300">
                   <ChevronRight size={20} />

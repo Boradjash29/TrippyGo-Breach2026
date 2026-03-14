@@ -32,53 +32,55 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#1E3A5F] to-[#2563EB] p-6 selection:bg-blue-100 selection:text-blue-900">
-      <div className="bg-white rounded-[24px] p-10 w-full max-w-[420px] shadow-[0_25px_50px_rgba(0,0,0,0.25)] animate-in fade-in zoom-in duration-500">
+    <div className="min-h-screen flex items-center justify-center bg-surface p-6 selection:bg-accent/20 selection:text-primary">
+      <div className="bg-white border border-divider rounded-[4px] p-12 w-full max-w-[460px] animate-in fade-in duration-700">
         {/* LOGO SECTION */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="flex items-center gap-2 mb-3">
-            <Plane className="text-blue-600" size={32} />
-            <span className="font-bold text-3xl text-slate-800 tracking-tight">TrippyGo</span>
+        <div className="flex flex-col items-center mb-12">
+          <div className="flex items-center gap-4 mb-4 grayscale">
+            <div className="w-12 h-12 flex items-center justify-center bg-neutral-100 border border-divider rounded-sm text-primary">
+              <Plane size={24} strokeWidth={2.5} />
+            </div>
+            <span className="font-extrabold text-4xl text-primary tracking-tighter">TrippyGo</span>
           </div>
-          <p className="text-slate-500 text-center font-medium">Plan it. Shoot it. Share it.</p>
+          <p className="text-neutral-400 text-center font-bold text-[11px] uppercase tracking-[0.3em]">Effortless AI Intelligence</p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Email</label>
+        <form onSubmit={handleLogin} className="space-y-8">
+          <div className="space-y-3">
+            <label className="label-small ml-1">Account ID</label>
             <input 
               type="email" 
               required
-              placeholder="Enter your email"
+              placeholder="vogue@lifestyle.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-slate-200 rounded-[10px] p-[13px_16px] text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50/50 transition-all font-medium"
+              className="input-minimal"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Password</label>
+          <div className="space-y-3">
+            <label className="label-small ml-1">Access Key</label>
             <div className="relative">
               <input 
                 type={showPassword ? "text" : "password"}
                 required
-                placeholder="Enter your password"
+                placeholder="············"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-slate-200 rounded-[10px] p-[13px_16px] pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50/50 transition-all font-medium"
+                className="input-minimal pr-12"
               />
               <button 
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-300 hover:text-primary transition-colors"
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 text-sm p-[10px_14px] rounded-lg flex items-center gap-2 animate-in slide-in-from-top-1 duration-300">
+            <div className="border-l-2 border-primary bg-neutral-50 text-neutral-800 text-[12px] p-4 font-medium flex items-center gap-3 animate-in slide-in-from-left-2 duration-300">
               <AlertCircle size={16} />
               <span>{error}</span>
             </div>
@@ -87,17 +89,16 @@ const LoginPage = () => {
           <button 
             type="submit"
             disabled={isLoading}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-70 text-white font-bold py-[13px] rounded-[10px] transition-all shadow-lg shadow-blue-200 hover:shadow-blue-300 active:scale-[0.98] mt-4 flex items-center justify-center"
+            className="btn-minimal w-full py-4 text-[13px] uppercase tracking-widest mt-4"
           >
-            {isLoading ? <Loader2 className="animate-spin" size={20} /> : 'Sign In'}
+            {isLoading ? <Loader2 className="animate-spin" size={18} /> : 'Authenticate'}
           </button>
         </form>
 
-        <div className="mt-8 text-center text-sm text-slate-500">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-blue-600 font-bold hover:underline transition-all underline-offset-4">
-            Sign up
-          </Link>
+        <div className="mt-12 text-center text-[12px] text-neutral-400 font-bold uppercase tracking-widest">
+            <Link to="/register" className="text-neutral-400 hover:text-primary transition-all border-b border-divider pb-1">
+              Create Entry Request
+            </Link>
         </div>
       </div>
     </div>

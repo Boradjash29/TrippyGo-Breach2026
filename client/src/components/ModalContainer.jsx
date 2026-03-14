@@ -37,20 +37,20 @@ const ModalContainer = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center p-12 lg:pt-32">
       {/* BACKDROP */}
       <div 
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300"
+        className="absolute inset-0 bg-neutral-900/5 backdrop-blur-[2px] animate-in fade-in duration-200"
         onClick={handleClose}
       />
       
       {/* MODAL WRAPPER */}
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl shadow-slate-900/20 overflow-hidden animate-in zoom-in-95 fade-in duration-200">
+      <div className="relative z-10 w-full max-w-md bg-white border border-divider rounded-card shadow-subtle overflow-hidden animate-in slide-in-from-top-4 fade-in duration-200">
         <button 
           onClick={handleClose}
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+          className="absolute top-4 right-4 p-2 text-neutral-400 hover:text-neutral-900 transition-all"
         >
-          <X size={20} />
+          <X size={18} strokeWidth={1.5} />
         </button>
         {renderModalContent()}
       </div>
