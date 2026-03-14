@@ -2,7 +2,7 @@
 
 TrippyGo is a next-generation travel platform designed for the modern explorer. It combines high-fashion "Noir" aesthetics with deep travel intelligence to help you plan, connect, and explore with precision.
 
-![TrippyGo Noir Interface](https://raw.githubusercontent.com/Boradjash29/TrippyGo-Breach2026/main/client/public/preview.png)
+
 
 ## 🌑 The Noir Experience
 The platform features an **Ultra-Minimalist Noir** theme—a high-contrast, black-and-white aesthetic that prioritizes content and clarity. Every pixel is curated to provide a premium, editorial feel that stands apart from traditional travel apps.
