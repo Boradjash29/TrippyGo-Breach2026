@@ -1,0 +1,12 @@
+node_modules/
+.env
+.venv/
+venv/
+__pycache__/
+dist/
+build/
+.DS_Store
+*.log
+fastapi/data/*.json
+.system_generated/
+.gemini/
